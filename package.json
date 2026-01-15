@@ -1,6 +1,6 @@
 {
   "name": "intent-hub",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Team-based LLM coordination platform with semantic conflict resolution",
   "workspaces": [
     "packages/*"

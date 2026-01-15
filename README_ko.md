@@ -43,6 +43,7 @@ AI 코딩 어시스턴트(Cursor, GitHub Copilot, OpenCode 등)를 사용하는 
 - **결과**: 머지 충돌, 작업 손실, 좌절
 
 기존의 파일 레벨 락은 작동하지 않습니다:
+
 1. AI 에이전트들은 서로의 존재를 모름
 2. 시맨틱 겹침이 항상 파일 기반이 아님
 3. "auth"와 "session"이 같은 파일을 건드리지 않아도 개념적으로 연관됨
@@ -181,11 +182,13 @@ OPENAI_API_KEY=sk-xxx npx intent-hub --share --llm=openai
 ### Step 0: 사용자에게 환경 확인
 
 사용자에게 확인하세요:
+
 - **LLM 제공자**: OpenAI API 키 있나요? Anthropic API 키? 아니면 테스트용 mock?
 
 ### Step 1: 허브 서버 시작
 
 **방법 A: npx (권장 - 설치 불필요):**
+
 ```bash
 # Live Share로 빠른 시작
 npx intent-hub --share
@@ -198,14 +201,16 @@ ANTHROPIC_API_KEY=sk-ant-xxx npx intent-hub --share --llm=anthropic
 ```
 
 **방법 B: 전역 설치:**
+
 ```bash
 npm install -g intent-hub
 intent-hub --share --llm=openai
 ```
 
 **방법 C: 소스에서 빌드:**
+
 ```bash
-git clone https://github.com/anthropic-for-korea/intent-hub.git
+git clone https://github.com/jhmin/intent-hub.git
 cd intent-hub && bun install && bun run build
 bun run packages/hub/dist/cli.js --share
 ```
@@ -213,6 +218,7 @@ bun run packages/hub/dist/cli.js --share
 ### Step 2: URL 공유
 
 `--share`로 서버를 시작하면 출력됨:
+
 ```
 ╔═══════════════════════════════════════════════════════════════╗
 ║                    🔗 SHARE YOUR SESSION                      ║
@@ -229,13 +235,13 @@ bun run packages/hub/dist/cli.js --share
 각 팀원의 AI 에이전트가 연결:
 
 ```typescript
-import { HubClient } from '@anthropic-for-korea/intent-hub-agent';
+import { HubClient } from "@jhmin/intent-hub-agent";
 
 const client = new HubClient({
-  hubUrl: 'wss://intent-hub-a1b2c3d4.loca.lt',  // 공유받은 URL
-  userId: 'unique-user-id',
-  username: '사용자이름',
-  projectPath: '/path/to/project',
+  hubUrl: "wss://intent-hub-a1b2c3d4.loca.lt", // 공유받은 URL
+  userId: "unique-user-id",
+  username: "사용자이름",
+  projectPath: "/path/to/project",
 });
 
 client.connect();
@@ -243,11 +249,11 @@ client.connect();
 
 ### 문제 해결
 
-| 증상 | 원인 | 해결책 |
-|------|------|--------|
-| 연결 실패 | 서버 미실행 | `npx intent-hub --share` 실행 |
-| 터널 에러 | 네트워크 문제 | cloudflared 설치 후 `--tunnel=cloudflared` 시도 |
-| LLM 에러 | API 키 없음 | `OPENAI_API_KEY` 또는 `ANTHROPIC_API_KEY` 환경변수 설정 |
+| 증상      | 원인          | 해결책                                                  |
+| --------- | ------------- | ------------------------------------------------------- |
+| 연결 실패 | 서버 미실행   | `npx intent-hub --share` 실행                           |
+| 터널 에러 | 네트워크 문제 | cloudflared 설치 후 `--tunnel=cloudflared` 시도         |
+| LLM 에러  | API 키 없음   | `OPENAI_API_KEY` 또는 `ANTHROPIC_API_KEY` 환경변수 설정 |
 
 ---
 
@@ -313,12 +319,13 @@ nohup bun run packages/hub/dist/cli.js \
 팀원들에게 다음과 같이 안내하세요:
 
 > **"Claude Code / OpenCode / Cursor에게 이렇게 말해:"**
-> 
+>
 > "Intent Hub 클라이언트를 설치하고 ws://team-server:9876에 연결해줘.
 > 내 userId는 'my-unique-id'이고 이름은 '홍길동'이야.
 > GitHub: https://github.com/your-org/intent-hub"
 
 AI 에이전트가 알아서:
+
 1. 필요한 패키지 설치
 2. 설정 파일 생성
 3. 허브 서버에 연결
@@ -352,11 +359,11 @@ AI 에이전트가 알아서:
 
 #### 팀 규모별 권장 설정
 
-| 팀 규모 | 서버 위치 | LLM 설정 | 비고 |
-|---------|----------|----------|------|
-| 1-3명 | 로컬 (개발자 중 한 명) | Mock 또는 OpenAI | 간단한 설정 |
-| 4-10명 | 전용 팀 서버 | OpenAI 또는 Anthropic | 안정적인 연결 필요 |
-| 10명+ | 클라우드 (AWS/GCP) | OpenAI + 고가용성 | 프로덕션 수준 |
+| 팀 규모 | 서버 위치              | LLM 설정              | 비고               |
+| ------- | ---------------------- | --------------------- | ------------------ |
+| 1-3명   | 로컬 (개발자 중 한 명) | Mock 또는 OpenAI      | 간단한 설정        |
+| 4-10명  | 전용 팀 서버           | OpenAI 또는 Anthropic | 안정적인 연결 필요 |
+| 10명+   | 클라우드 (AWS/GCP)     | OpenAI + 고가용성     | 프로덕션 수준      |
 
 ---
 
@@ -365,13 +372,13 @@ AI 에이전트가 알아서:
 ### OpenCode와 통합 (Hooks)
 
 ```typescript
-import { createIntentHubHooks } from '@intent-hub/agent';
+import { createIntentHubHooks } from "@intent-hub/agent";
 
 const hooks = createIntentHubHooks({
-  hubUrl: 'ws://localhost:9876',
-  userId: 'alice',
-  username: 'Alice',
-  projectPath: '/path/to/project',
+  hubUrl: "ws://localhost:9876",
+  userId: "alice",
+  username: "Alice",
+  projectPath: "/path/to/project",
   onNotification: (event, data) => {
     console.log(`[IntentHub] ${event}:`, data);
   },
@@ -380,11 +387,11 @@ const hooks = createIntentHubHooks({
 // AI 에이전트의 도구 훅에서:
 // Pre-tool 훅 - 액션이 허용되는지 확인
 const result = await hooks.preToolUse({
-  toolName: 'edit',
-  toolInput: { filePath: 'src/auth/login.ts', content: '...' },
-  sessionId: 'session-123',
-  userId: 'alice',
-  username: 'Alice',
+  toolName: "edit",
+  toolInput: { filePath: "src/auth/login.ts", content: "..." },
+  sessionId: "session-123",
+  userId: "alice",
+  username: "Alice",
 });
 
 if (!result.allow) {
@@ -392,7 +399,7 @@ if (!result.allow) {
 }
 
 // 사용자가 프롬프트를 제출할 때
-const promptResult = await hooks.onUserPromptSubmit('Google OAuth 로그인 추가');
+const promptResult = await hooks.onUserPromptSubmit("Google OAuth 로그인 추가");
 if (promptResult.message) {
   console.log(promptResult.message); // 잠긴 도메인에 대한 경고
 }
@@ -401,29 +408,29 @@ if (promptResult.message) {
 ### 프로그래매틱 사용
 
 ```typescript
-import { HubClient } from '@intent-hub/agent';
+import { HubClient } from "@intent-hub/agent";
 
 const client = new HubClient({
-  hubUrl: 'ws://localhost:9876',
-  userId: 'alice',
-  username: 'Alice',
-  projectPath: '/path/to/project',
+  hubUrl: "ws://localhost:9876",
+  userId: "alice",
+  username: "Alice",
+  projectPath: "/path/to/project",
   onConnected: (sessionId) => {
-    console.log('연결됨:', sessionId);
+    console.log("연결됨:", sessionId);
   },
   onMessage: (message) => {
     switch (message.type) {
-      case 'hub:lock:acquired':
-        console.log('잠금 획득:', message.payload.domains);
+      case "hub:lock:acquired":
+        console.log("잠금 획득:", message.payload.domains);
         break;
-      case 'hub:lock:blocked':
-        console.log('차단됨:', message.payload.blockedBy);
+      case "hub:lock:blocked":
+        console.log("차단됨:", message.payload.blockedBy);
         break;
-      case 'hub:negotiation:start':
-        console.log('협상 시작:', message.payload.participants);
+      case "hub:negotiation:start":
+        console.log("협상 시작:", message.payload.participants);
         break;
-      case 'hub:decision:required':
-        console.log('결정 필요:', message.payload.question);
+      case "hub:decision:required":
+        console.log("결정 필요:", message.payload.question);
         break;
     }
   },
@@ -432,7 +439,7 @@ const client = new HubClient({
 client.connect();
 
 // 사용자가 프롬프트를 줄 때 의도 제출
-client.submitIntent('Google OAuth 로그인 구현');
+client.submitIntent("Google OAuth 로그인 구현");
 ```
 
 ---
@@ -442,18 +449,21 @@ client.submitIntent('Google OAuth 로그인 구현');
 ### 1. 의도 제출
 
 개발자가 AI에게 작업을 요청하면:
+
 ```
 사용자: "Google OAuth 로그인 추가해줘"
 ```
 
 에이전트가 이 의도를 Intent Hub에 제출:
+
 ```typescript
-client.submitIntent('Google OAuth 로그인 추가해줘');
+client.submitIntent("Google OAuth 로그인 추가해줘");
 ```
 
 ### 2. 스마트 분석
 
 Intent Hub가 LLM을 사용해 의도 분석:
+
 ```json
 {
   "domain": "auth",
@@ -468,27 +478,30 @@ Intent Hub가 LLM을 사용해 의도 분석:
 
 시스템이 시맨틱 충돌 확인:
 
-| 시나리오 | 결과 |
-|----------|------|
-| 겹침 없음 | **승인** - 즉시 진행 |
+| 시나리오                     | 결과                          |
+| ---------------------------- | ----------------------------- |
+| 겹침 없음                    | **승인** - 즉시 진행          |
 | 같은 도메인, 다른 서브도메인 | **경고** - 주의하며 진행 가능 |
-| 같은 도메인, 같은 서브도메인 | **차단** 또는 **협상** |
+| 같은 도메인, 같은 서브도메인 | **차단** 또는 **협상**        |
 
 ### 4. 해결
 
 **자동 승인:**
+
 ```
 앨리스: auth/oauth  ✓
 캐롤: payment       ✓  (다른 도메인)
 ```
 
 **차단:**
+
 ```
 앨리스: auth/oauth  ✓
 밥: auth/session    ⚠️  (같은 도메인 - 앨리스 완료까지 대기)
 ```
 
 **협상 (활성화 시):**
+
 ```
 앨리스: auth/oauth
 밥: auth/session
@@ -502,16 +515,16 @@ Intent Hub가 LLM을 사용해 의도 분석:
 
 Intent Hub는 작업을 자동으로 시맨틱 도메인으로 분류합니다:
 
-| 도메인 | 트리거 |
-|--------|--------|
-| `auth` | `/auth/`, `login`, `oauth`, `session`, `jwt` |
-| `user` | `/user/`, `profile`, `account` |
-| `payment` | `/payment/`, `checkout`, `stripe`, `billing` |
-| `api` | `/api/`, `route`, `endpoint` |
-| `ui` | `.tsx`, `.jsx`, `/component` |
-| `database` | `/db/`, `migration`, `schema` |
-| `config` | `config`, `.env` |
-| `test` | `.test.`, `.spec.`, `/test/` |
+| 도메인     | 트리거                                       |
+| ---------- | -------------------------------------------- |
+| `auth`     | `/auth/`, `login`, `oauth`, `session`, `jwt` |
+| `user`     | `/user/`, `profile`, `account`               |
+| `payment`  | `/payment/`, `checkout`, `stripe`, `billing` |
+| `api`      | `/api/`, `route`, `endpoint`                 |
+| `ui`       | `.tsx`, `.jsx`, `/component`                 |
+| `database` | `/db/`, `migration`, `schema`                |
+| `config`   | `config`, `.env`                             |
+| `test`     | `.test.`, `.spec.`, `/test/`                 |
 
 프로젝트 구조에 따라 커스텀 도메인 설정 가능합니다.
 
@@ -523,13 +536,13 @@ Intent Hub는 작업을 자동으로 시맨틱 도메인으로 분류합니다:
 
 ```typescript
 interface SmartHubServerOptions {
-  port: number;                    // WebSocket 포트
-  host?: string;                   // 바인딩 주소 (기본값: 0.0.0.0)
-  llmProvider: LLMProvider;        // OpenAI, Anthropic, 또는 Mock
+  port: number; // WebSocket 포트
+  host?: string; // 바인딩 주소 (기본값: 0.0.0.0)
+  llmProvider: LLMProvider; // OpenAI, Anthropic, 또는 Mock
   orchestratorConfig?: {
-    useLLMAnalysis?: boolean;      // 의도 분석에 LLM 사용
-    autoNegotiate?: boolean;       // 충돌 자동 협상
-    conflictThreshold?: 'low' | 'medium' | 'high';
+    useLLMAnalysis?: boolean; // 의도 분석에 LLM 사용
+    autoNegotiate?: boolean; // 충돌 자동 협상
+    conflictThreshold?: "low" | "medium" | "high";
   };
 }
 ```
@@ -538,11 +551,11 @@ interface SmartHubServerOptions {
 
 ```typescript
 interface IntentHubHooksConfig {
-  hubUrl: string;                  // 허브 WebSocket URL
-  userId: string;                  // 고유 사용자 식별자
-  username: string;                // 표시 이름
-  projectPath: string;             // 프로젝트 루트 경로
-  autoConnect?: boolean;           // 생성 시 자동 연결 (기본값: true)
+  hubUrl: string; // 허브 WebSocket URL
+  userId: string; // 고유 사용자 식별자
+  username: string; // 표시 이름
+  projectPath: string; // 프로젝트 루트 경로
+  autoConnect?: boolean; // 생성 시 자동 연결 (기본값: true)
   onNotification?: (event: string, data: unknown) => void;
 }
 ```

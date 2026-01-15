@@ -1,19 +1,14 @@
-import { WebSocketServer, WebSocket } from 'ws';
-import type { 
+import { WebSocketServer, WebSocket } from "ws";
+import type {
   AgentMessage,
   HubConnectedMessage,
   BroadcastUserJoinedMessage,
   BroadcastUserLeftMessage,
-} from '@anthropic-for-korea/intent-hub-shared';
-import { 
-  parseMessage, 
-  serializeMessage, 
-  createMessage,
-  generateSessionId,
-} from '@anthropic-for-korea/intent-hub-shared';
-import { SessionManager } from '../state/session-manager.js';
-import { LockManager } from '../core/lock-manager.js';
-import { MessageHandler } from './message-handler.js';
+} from "@jhmin/intent-hub-shared";
+import { parseMessage, serializeMessage, createMessage, generateSessionId } from "@jhmin/intent-hub-shared";
+import { SessionManager } from "../state/session-manager.js";
+import { LockManager } from "../core/lock-manager.js";
+import { MessageHandler } from "./message-handler.js";
 
 export interface HubServerOptions {
   port: number;
@@ -48,20 +43,20 @@ export class HubServer {
   }
 
   start(): void {
-    this.wss = new WebSocketServer({ 
+    this.wss = new WebSocketServer({
       port: this.options.port,
-      host: this.options.host ?? '0.0.0.0',
+      host: this.options.host ?? "0.0.0.0",
     });
 
-    this.wss.on('connection', (socket) => {
+    this.wss.on("connection", (socket) => {
       this.handleConnection(socket);
     });
 
-    this.wss.on('error', (error) => {
-      console.error('[Hub] Server error:', error);
+    this.wss.on("error", (error) => {
+      console.error("[Hub] Server error:", error);
     });
 
-    console.log(`[Hub] Server started on ${this.options.host ?? '0.0.0.0'}:${this.options.port}`);
+    console.log(`[Hub] Server started on ${this.options.host ?? "0.0.0.0"}:${this.options.port}`);
   }
 
   stop(): void {
@@ -72,34 +67,34 @@ export class HubServer {
       this.clients.clear();
       this.wss.close();
       this.wss = null;
-      console.log('[Hub] Server stopped');
+      console.log("[Hub] Server stopped");
     }
   }
 
   private handleConnection(socket: WebSocket): void {
     const tempSessionId = generateSessionId();
-    
-    socket.on('message', (data) => {
+
+    socket.on("message", (data) => {
       const message = parseMessage(data.toString());
       if (!message) {
-        console.warn('[Hub] Invalid message received');
+        console.warn("[Hub] Invalid message received");
         return;
       }
 
       this.handleMessage(socket, tempSessionId, message as AgentMessage);
     });
 
-    socket.on('close', () => {
+    socket.on("close", () => {
       this.handleDisconnection(tempSessionId);
     });
 
-    socket.on('error', (error) => {
+    socket.on("error", (error) => {
       console.error(`[Hub] Socket error for session ${tempSessionId}:`, error);
     });
   }
 
   private handleMessage(socket: WebSocket, tempSessionId: string, message: AgentMessage): void {
-    if (message.type === 'agent:connect') {
+    if (message.type === "agent:connect") {
       const sessionId = generateSessionId();
       const client: ConnectedClient = {
         socket,
@@ -113,10 +108,10 @@ export class HubServer {
       this.clients.set(sessionId, client);
       this.sessionManager.addSession(sessionId, client.userId, client.username);
 
-      const response = createMessage<HubConnectedMessage>('hub:connected', {
+      const response = createMessage<HubConnectedMessage>("hub:connected", {
         payload: {
           sessionId,
-          activeLocks: this.lockManager.getActiveLocks().map(lock => ({
+          activeLocks: this.lockManager.getActiveLocks().map((lock) => ({
             domainId: lock.domainId,
             username: lock.username,
           })),
@@ -124,7 +119,7 @@ export class HubServer {
       });
       this.sendToClient(sessionId, response);
 
-      const joinBroadcast = createMessage<BroadcastUserJoinedMessage>('broadcast:user:joined', {
+      const joinBroadcast = createMessage<BroadcastUserJoinedMessage>("broadcast:user:joined", {
         payload: {
           userId: client.userId,
           username: client.username,
@@ -138,7 +133,7 @@ export class HubServer {
 
     const client = this.findClientBySocket(socket);
     if (!client) {
-      console.warn('[Hub] Message from unknown client');
+      console.warn("[Hub] Message from unknown client");
       return;
     }
 
@@ -164,7 +159,7 @@ export class HubServer {
     this.sessionManager.removeSession(sessionId);
     this.clients.delete(sessionId);
 
-    const leaveBroadcast = createMessage<BroadcastUserLeftMessage>('broadcast:user:left', {
+    const leaveBroadcast = createMessage<BroadcastUserLeftMessage>("broadcast:user:left", {
       payload: {
         userId: client.userId,
         username: client.username,
@@ -184,7 +179,10 @@ export class HubServer {
     return undefined;
   }
 
-  private sendToClient(sessionId: string, message: HubConnectedMessage | BroadcastUserJoinedMessage | BroadcastUserLeftMessage | any): void {
+  private sendToClient(
+    sessionId: string,
+    message: HubConnectedMessage | BroadcastUserJoinedMessage | BroadcastUserLeftMessage | any
+  ): void {
     const client = this.clients.get(sessionId);
     if (client && client.socket.readyState === WebSocket.OPEN) {
       client.socket.send(serializeMessage(message));
@@ -200,7 +198,10 @@ export class HubServer {
     }
   }
 
-  private broadcastExcept(excludeSessionId: string, message: BroadcastUserJoinedMessage | BroadcastUserLeftMessage | any): void {
+  private broadcastExcept(
+    excludeSessionId: string,
+    message: BroadcastUserJoinedMessage | BroadcastUserLeftMessage | any
+  ): void {
     const serialized = serializeMessage(message);
     for (const [sessionId, client] of this.clients) {
       if (sessionId !== excludeSessionId && client.socket.readyState === WebSocket.OPEN) {

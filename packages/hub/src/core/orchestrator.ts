@@ -1,14 +1,14 @@
-import type { LLMProvider } from '../llm/provider.js';
-import { SmartIntentAnalyzer, type SmartIntentAnalysis } from '../llm/smart-analyzer.js';
-import { NegotiationEngine, type NegotiationResult, type NegotiationParticipant } from '../llm/negotiation-engine.js';
-import { ConflictDetector, type ActiveIntent, type ConflictInfo } from './conflict-detector.js';
-import { LockManager } from './lock-manager.js';
-import { generateIntentId } from '@anthropic-for-korea/intent-hub-shared';
+import type { LLMProvider } from "../llm/provider.js";
+import { SmartIntentAnalyzer, type SmartIntentAnalysis } from "../llm/smart-analyzer.js";
+import { NegotiationEngine, type NegotiationResult, type NegotiationParticipant } from "../llm/negotiation-engine.js";
+import { ConflictDetector, type ActiveIntent, type ConflictInfo } from "./conflict-detector.js";
+import { LockManager } from "./lock-manager.js";
+import { generateIntentId } from "@jhmin/intent-hub-shared";
 
 export interface OrchestratorConfig {
   useLLMAnalysis: boolean;
   autoNegotiate: boolean;
-  conflictThreshold: 'low' | 'medium' | 'high';
+  conflictThreshold: "low" | "medium" | "high";
 }
 
 export interface IntentRequest {
@@ -20,7 +20,7 @@ export interface IntentRequest {
 
 export interface IntentResponse {
   intentId: string;
-  status: 'approved' | 'blocked' | 'negotiating' | 'pending_decision';
+  status: "approved" | "blocked" | "negotiating" | "pending_decision";
   analysis: SmartIntentAnalysis;
   domains: string[];
   blockedBy?: {
@@ -41,11 +41,7 @@ export class Orchestrator {
   private pendingIntents: Map<string, ActiveIntent> = new Map();
   private notify: NotifyFn;
 
-  constructor(
-    provider: LLMProvider,
-    private config: OrchestratorConfig,
-    notify: NotifyFn
-  ) {
+  constructor(provider: LLMProvider, private config: OrchestratorConfig, notify: NotifyFn) {
     this.analyzer = new SmartIntentAnalyzer(provider);
     this.negotiationEngine = new NegotiationEngine(provider);
     this.conflictDetector = new ConflictDetector(this.analyzer);
@@ -55,15 +51,15 @@ export class Orchestrator {
 
   async processIntent(request: IntentRequest): Promise<IntentResponse> {
     const intentId = generateIntentId();
-    
+
     let analysis: SmartIntentAnalysis;
     if (this.config.useLLMAnalysis) {
       analysis = await this.analyzer.analyze(request.prompt);
     } else {
-      analysis = this.analyzer['fallbackAnalysis'](request.prompt);
+      analysis = this.analyzer["fallbackAnalysis"](request.prompt);
     }
 
-    const domainId = `${analysis.domain}${analysis.subdomain ? ':' + analysis.subdomain : ''}`;
+    const domainId = `${analysis.domain}${analysis.subdomain ? ":" + analysis.subdomain : ""}`;
 
     const activeIntent: ActiveIntent = {
       intentId,
@@ -72,24 +68,26 @@ export class Orchestrator {
       username: request.username,
       prompt: request.prompt,
       analysis,
-      status: 'active',
+      status: "active",
       startedAt: Date.now(),
     };
 
     const conflicts = this.conflictDetector.quickConflictCheck(activeIntent);
-    const significantConflicts = conflicts.filter(c => 
-      this.config.conflictThreshold === 'low' ? true :
-      this.config.conflictThreshold === 'medium' ? c.severity !== 'low' :
-      c.severity === 'high'
+    const significantConflicts = conflicts.filter((c) =>
+      this.config.conflictThreshold === "low"
+        ? true
+        : this.config.conflictThreshold === "medium"
+        ? c.severity !== "low"
+        : c.severity === "high"
     );
 
     if (significantConflicts.length === 0) {
       this.lockManager.acquireLock(domainId, intentId, request.userId, request.username);
       this.conflictDetector.addIntent(activeIntent);
-      
+
       return {
         intentId,
-        status: 'approved',
+        status: "approved",
         analysis,
         domains: [domainId],
       };
@@ -97,14 +95,14 @@ export class Orchestrator {
 
     const conflict = significantConflicts[0]!;
     const existingIntent = this.conflictDetector.getIntentByUser(conflict.userId1);
-    
+
     if (!existingIntent) {
       this.lockManager.acquireLock(domainId, intentId, request.userId, request.username);
       this.conflictDetector.addIntent(activeIntent);
-      
+
       return {
         intentId,
-        status: 'approved',
+        status: "approved",
         analysis,
         domains: [domainId],
       };
@@ -113,14 +111,16 @@ export class Orchestrator {
     if (!this.config.autoNegotiate) {
       return {
         intentId,
-        status: 'blocked',
+        status: "blocked",
         analysis,
         domains: [domainId],
-        blockedBy: [{
-          username: existingIntent.username,
-          domain: conflict.overlapDomains[0] || domainId,
-          reason: conflict.reason,
-        }],
+        blockedBy: [
+          {
+            username: existingIntent.username,
+            domain: conflict.overlapDomains[0] || domainId,
+            reason: conflict.reason,
+          },
+        ],
       };
     }
 
@@ -142,20 +142,17 @@ export class Orchestrator {
       prompt: request.prompt,
     };
 
-    this.notify(existingIntent.sessionId, 'negotiation:start', {
+    this.notify(existingIntent.sessionId, "negotiation:start", {
       conflictId: intentId,
       withUser: request.username,
       reason: conflict.reason,
     });
 
-    const negotiationResult = await this.negotiationEngine.startNegotiation(
-      participant1,
-      participant2
-    );
+    const negotiationResult = await this.negotiationEngine.startNegotiation(participant1, participant2);
 
     this.pendingIntents.delete(intentId);
 
-    if (negotiationResult.status === 'agreed' && negotiationResult.plan) {
+    if (negotiationResult.status === "agreed" && negotiationResult.plan) {
       const firstPhase = negotiationResult.plan.phases[0]!;
       const secondPhase = negotiationResult.plan.phases[1]!;
 
@@ -163,43 +160,45 @@ export class Orchestrator {
         this.lockManager.acquireLock(domainId, intentId, request.userId, request.username);
         this.conflictDetector.addIntent(activeIntent);
 
-        this.notify(existingIntent.sessionId, 'negotiation:resolved', {
+        this.notify(existingIntent.sessionId, "negotiation:resolved", {
           conflictId: negotiationResult.conflictId,
-          result: 'wait',
+          result: "wait",
           message: `${request.username} will go first. You'll be notified when it's your turn.`,
         });
 
         return {
           intentId,
-          status: 'approved',
+          status: "approved",
           analysis,
           domains: [domainId],
           negotiation: negotiationResult,
         };
       } else {
-        this.notify(existingIntent.sessionId, 'negotiation:resolved', {
+        this.notify(existingIntent.sessionId, "negotiation:resolved", {
           conflictId: negotiationResult.conflictId,
-          result: 'proceed',
+          result: "proceed",
           message: `You can proceed first. ${request.username} will wait.`,
         });
 
         return {
           intentId,
-          status: 'negotiating',
+          status: "negotiating",
           analysis,
           domains: [domainId],
           negotiation: negotiationResult,
-          blockedBy: [{
-            username: existingIntent.username,
-            domain: conflict.overlapDomains[0] || domainId,
-            reason: `Negotiation resolved: ${existingIntent.username} goes first`,
-          }],
+          blockedBy: [
+            {
+              username: existingIntent.username,
+              domain: conflict.overlapDomains[0] || domainId,
+              reason: `Negotiation resolved: ${existingIntent.username} goes first`,
+            },
+          ],
         };
       }
     }
 
     if (negotiationResult.requiresUserDecision) {
-      this.notify(existingIntent.sessionId, 'decision:required', {
+      this.notify(existingIntent.sessionId, "decision:required", {
         conflictId: negotiationResult.conflictId,
         options: negotiationResult.options,
         reason: negotiationResult.disagreementReason,
@@ -207,7 +206,7 @@ export class Orchestrator {
 
       return {
         intentId,
-        status: 'pending_decision',
+        status: "pending_decision",
         analysis,
         domains: [domainId],
         negotiation: negotiationResult,
@@ -216,27 +215,30 @@ export class Orchestrator {
 
     return {
       intentId,
-      status: 'blocked',
+      status: "blocked",
       analysis,
       domains: [domainId],
-      blockedBy: [{
-        username: existingIntent.username,
-        domain: conflict.overlapDomains[0] || domainId,
-        reason: negotiationResult.disagreementReason || 'Negotiation failed',
-      }],
+      blockedBy: [
+        {
+          username: existingIntent.username,
+          domain: conflict.overlapDomains[0] || domainId,
+          reason: negotiationResult.disagreementReason || "Negotiation failed",
+        },
+      ],
       negotiation: negotiationResult,
     };
   }
 
   completeIntent(intentId: string, userId: string): void {
-    const intent = Array.from(this.conflictDetector['activeIntents'].values())
-      .find(i => i.intentId === intentId && i.userId === userId);
+    const intent = Array.from(this.conflictDetector["activeIntents"].values()).find(
+      (i) => i.intentId === intentId && i.userId === userId
+    );
 
     if (intent) {
-      intent.status = 'completed';
+      intent.status = "completed";
       this.conflictDetector.removeIntent(intentId);
-      
-      const domainId = `${intent.analysis.domain}${intent.analysis.subdomain ? ':' + intent.analysis.subdomain : ''}`;
+
+      const domainId = `${intent.analysis.domain}${intent.analysis.subdomain ? ":" + intent.analysis.subdomain : ""}`;
       this.lockManager.releaseLock(domainId, userId);
     }
   }

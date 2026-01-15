@@ -1,5 +1,5 @@
 {
-  "name": "@anthropic-for-korea/intent-hub-agent",
+  "name": "@jhmin/intent-hub-agent",
   "version": "0.1.0",
   "description": "Client library for Intent Hub - connect AI agents to the coordination hub",
   "type": "module",
@@ -15,7 +15,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@anthropic-for-korea/intent-hub-shared": "^0.1.0",
+    "@jhmin/intent-hub-shared": "^0.1.0",
     "ws": "^8.18.0"
   },
   "devDependencies": {
@@ -24,9 +24,17 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/anthropic-for-korea/intent-hub.git",
+    "url": "https://github.com/jhmin/intent-hub.git",
     "directory": "packages/agent"
   },
   "license": "MIT",
-  "keywords": ["intent-hub", "llm", "ai", "agent", "coordination", "claude", "opencode"]
+  "keywords": [
+    "intent-hub",
+    "llm",
+    "ai",
+    "agent",
+    "coordination",
+    "claude",
+    "opencode"
+  ]
 }

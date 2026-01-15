@@ -1,4 +1,4 @@
-import type { DomainLock, LockStatus } from '@anthropic-for-korea/intent-hub-shared';
+import type { DomainLock, LockStatus } from "@jhmin/intent-hub-shared";
 
 export class LockManager {
   private locks: Map<string, DomainLock> = new Map();
@@ -11,7 +11,7 @@ export class LockManager {
     expiresInMs?: number
   ): DomainLock | null {
     const existing = this.locks.get(domainId);
-    if (existing && existing.status === 'active' && existing.userId !== userId) {
+    if (existing && existing.status === "active" && existing.userId !== userId) {
       return null;
     }
 
@@ -22,7 +22,7 @@ export class LockManager {
       username,
       acquiredAt: Date.now(),
       expiresAt: expiresInMs ? Date.now() + expiresInMs : undefined,
-      status: 'active',
+      status: "active",
     };
 
     this.locks.set(domainId, lock);
@@ -35,7 +35,7 @@ export class LockManager {
       return false;
     }
 
-    lock.status = 'released';
+    lock.status = "released";
     this.locks.delete(domainId);
     return true;
   }
@@ -53,7 +53,7 @@ export class LockManager {
 
   getLockForDomain(domainId: string): DomainLock | undefined {
     const lock = this.locks.get(domainId);
-    if (lock && lock.status === 'active') {
+    if (lock && lock.status === "active") {
       if (lock.expiresAt && Date.now() > lock.expiresAt) {
         this.locks.delete(domainId);
         return undefined;
@@ -66,9 +66,9 @@ export class LockManager {
   getActiveLocks(): DomainLock[] {
     const now = Date.now();
     const active: DomainLock[] = [];
-    
+
     for (const [domainId, lock] of this.locks) {
-      if (lock.status === 'active') {
+      if (lock.status === "active") {
         if (lock.expiresAt && now > lock.expiresAt) {
           this.locks.delete(domainId);
         } else {
@@ -81,7 +81,7 @@ export class LockManager {
   }
 
   getLocksForUser(userId: string): DomainLock[] {
-    return this.getActiveLocks().filter(lock => lock.userId === userId);
+    return this.getActiveLocks().filter((lock) => lock.userId === userId);
   }
 
   hasConflict(domainId: string, userId: string): boolean {
@@ -90,6 +90,6 @@ export class LockManager {
   }
 
   findOverlappingDomains(domains: string[], userId: string): string[] {
-    return domains.filter(d => this.hasConflict(d, userId));
+    return domains.filter((d) => this.hasConflict(d, userId));
   }
 }

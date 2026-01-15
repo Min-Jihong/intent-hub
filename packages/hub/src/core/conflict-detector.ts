@@ -1,5 +1,5 @@
-import type { SmartIntentAnalysis, SmartIntentAnalyzer } from '../llm/smart-analyzer.js';
-import type { Intent } from '@anthropic-for-korea/intent-hub-shared';
+import type { SmartIntentAnalysis, SmartIntentAnalyzer } from "../llm/smart-analyzer.js";
+import type { Intent } from "@jhmin/intent-hub-shared";
 
 export interface ActiveIntent {
   intentId: string;
@@ -8,7 +8,7 @@ export interface ActiveIntent {
   username: string;
   prompt: string;
   analysis: SmartIntentAnalysis;
-  status: 'active' | 'waiting' | 'completed';
+  status: "active" | "waiting" | "completed";
   startedAt: number;
 }
 
@@ -21,7 +21,7 @@ export interface ConflictInfo {
   username2: string;
   overlapDomains: string[];
   overlapFiles: string[];
-  severity: 'low' | 'medium' | 'high';
+  severity: "low" | "medium" | "high";
   reason: string;
 }
 
@@ -39,7 +39,7 @@ export class ConflictDetector {
   }
 
   getActiveIntents(): ActiveIntent[] {
-    return Array.from(this.activeIntents.values()).filter(i => i.status === 'active');
+    return Array.from(this.activeIntents.values()).filter((i) => i.status === "active");
   }
 
   async detectConflicts(newIntent: ActiveIntent): Promise<ConflictInfo[]> {
@@ -49,12 +49,9 @@ export class ConflictDetector {
     for (const existing of activeIntents) {
       if (existing.userId === newIntent.userId) continue;
 
-      const overlap = await this.analyzer.checkOverlap(
-        existing.analysis,
-        newIntent.analysis
-      );
+      const overlap = await this.analyzer.checkOverlap(existing.analysis, newIntent.analysis);
 
-      if (overlap.hasOverlap && overlap.severity !== 'none') {
+      if (overlap.hasOverlap && overlap.severity !== "none") {
         conflicts.push({
           intentId1: existing.intentId,
           intentId2: newIntent.intentId,
@@ -64,7 +61,7 @@ export class ConflictDetector {
           username2: newIntent.username,
           overlapDomains: overlap.overlapDomains,
           overlapFiles: overlap.overlapFiles,
-          severity: overlap.severity as 'low' | 'medium' | 'high',
+          severity: overlap.severity as "low" | "medium" | "high",
           reason: overlap.reason,
         });
       }
@@ -81,29 +78,26 @@ export class ConflictDetector {
       if (existing.userId === newIntent.userId) continue;
 
       const domainMatch = existing.analysis.domain === newIntent.analysis.domain;
-      const subdomainMatch = existing.analysis.subdomain && 
-                            newIntent.analysis.subdomain && 
-                            existing.analysis.subdomain === newIntent.analysis.subdomain;
-      
-      const fileOverlap = existing.analysis.affectedFiles.filter(
-        f => newIntent.analysis.affectedFiles.includes(f)
-      );
+      const subdomainMatch =
+        existing.analysis.subdomain &&
+        newIntent.analysis.subdomain &&
+        existing.analysis.subdomain === newIntent.analysis.subdomain;
 
-      const tagOverlap = existing.analysis.semanticTags.filter(
-        t => newIntent.analysis.semanticTags.includes(t)
-      );
+      const fileOverlap = existing.analysis.affectedFiles.filter((f) => newIntent.analysis.affectedFiles.includes(f));
 
-      let severity: 'low' | 'medium' | 'high' = 'low';
+      const tagOverlap = existing.analysis.semanticTags.filter((t) => newIntent.analysis.semanticTags.includes(t));
+
+      let severity: "low" | "medium" | "high" = "low";
       let hasConflict = false;
 
       if (subdomainMatch || fileOverlap.length > 0) {
-        severity = 'high';
+        severity = "high";
         hasConflict = true;
       } else if (domainMatch) {
-        severity = 'medium';
+        severity = "medium";
         hasConflict = true;
       } else if (tagOverlap.length >= 3) {
-        severity = 'low';
+        severity = "low";
         hasConflict = true;
       }
 
@@ -118,9 +112,13 @@ export class ConflictDetector {
           overlapDomains: domainMatch ? [existing.analysis.domain] : [],
           overlapFiles: fileOverlap,
           severity,
-          reason: subdomainMatch ? 'Same subdomain' :
-                  fileOverlap.length > 0 ? 'Shared files' :
-                  domainMatch ? 'Same domain' : 'Related tags',
+          reason: subdomainMatch
+            ? "Same subdomain"
+            : fileOverlap.length > 0
+            ? "Shared files"
+            : domainMatch
+            ? "Same domain"
+            : "Related tags",
         });
       }
     }
@@ -129,10 +127,10 @@ export class ConflictDetector {
   }
 
   getIntentsByDomain(domain: string): ActiveIntent[] {
-    return this.getActiveIntents().filter(i => i.analysis.domain === domain);
+    return this.getActiveIntents().filter((i) => i.analysis.domain === domain);
   }
 
   getIntentByUser(userId: string): ActiveIntent | undefined {
-    return this.getActiveIntents().find(i => i.userId === userId);
+    return this.getActiveIntents().find((i) => i.userId === userId);
   }
 }

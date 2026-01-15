@@ -1,5 +1,5 @@
 {
-  "name": "@anthropic-for-korea/intent-hub-shared",
+  "name": "@jhmin/intent-hub-shared",
   "version": "0.1.0",
   "description": "Shared types and utilities for Intent Hub",
   "type": "module",
@@ -25,9 +25,14 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/anthropic-for-korea/intent-hub.git",
+    "url": "https://github.com/jhmin/intent-hub.git",
     "directory": "packages/shared"
   },
   "license": "MIT",
-  "keywords": ["intent-hub", "llm", "ai", "coordination"]
+  "keywords": [
+    "intent-hub",
+    "llm",
+    "ai",
+    "coordination"
+  ]
 }

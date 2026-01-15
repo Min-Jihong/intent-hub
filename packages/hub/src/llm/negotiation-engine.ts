@@ -1,7 +1,7 @@
-import type { LLMProvider, LLMMessage } from './provider.js';
-import type { SmartIntentAnalysis } from './smart-analyzer.js';
-import type { ExecutionPlan, ExecutionPhase } from '@anthropic-for-korea/intent-hub-shared';
-import { generateConflictId } from '@anthropic-for-korea/intent-hub-shared';
+import type { LLMProvider, LLMMessage } from "./provider.js";
+import type { SmartIntentAnalysis } from "./smart-analyzer.js";
+import type { ExecutionPlan, ExecutionPhase } from "@jhmin/intent-hub-shared";
+import { generateConflictId } from "@jhmin/intent-hub-shared";
 
 export interface NegotiationParticipant {
   sessionId: string;
@@ -21,7 +21,7 @@ export interface NegotiationProposal {
 
 export interface NegotiationResult {
   conflictId: string;
-  status: 'agreed' | 'disagreed' | 'timeout';
+  status: "agreed" | "disagreed" | "timeout";
   plan?: ExecutionPlan;
   proposals: NegotiationProposal[];
   disagreementReason?: string;
@@ -54,11 +54,14 @@ Respond in JSON:
 }`;
 
 export class NegotiationEngine {
-  private activeNegotiations: Map<string, {
-    participants: NegotiationParticipant[];
-    proposals: NegotiationProposal[];
-    startedAt: number;
-  }> = new Map();
+  private activeNegotiations: Map<
+    string,
+    {
+      participants: NegotiationParticipant[];
+      proposals: NegotiationProposal[];
+      startedAt: number;
+    }
+  > = new Map();
 
   constructor(private provider: LLMProvider) {}
 
@@ -67,7 +70,7 @@ export class NegotiationEngine {
     participant2: NegotiationParticipant
   ): Promise<NegotiationResult> {
     const conflictId = generateConflictId();
-    
+
     this.activeNegotiations.set(conflictId, {
       participants: [participant1, participant2],
       proposals: [],
@@ -91,27 +94,24 @@ export class NegotiationEngine {
     };
   }
 
-  private async getProposal(
-    self: NegotiationParticipant,
-    other: NegotiationParticipant
-  ): Promise<NegotiationProposal> {
+  private async getProposal(self: NegotiationParticipant, other: NegotiationParticipant): Promise<NegotiationProposal> {
     const messages: LLMMessage[] = [
-      { role: 'system', content: NEGOTIATION_SYSTEM_PROMPT },
+      { role: "system", content: NEGOTIATION_SYSTEM_PROMPT },
       {
-        role: 'user',
+        role: "user",
         content: `You are representing ${self.username} (userId: ${self.userId}).
 
 Your task:
-- Domain: ${self.intent.domain}${self.intent.subdomain ? '/' + self.intent.subdomain : ''}
+- Domain: ${self.intent.domain}${self.intent.subdomain ? "/" + self.intent.subdomain : ""}
 - Description: ${self.prompt}
-- Affected files: ${self.intent.affectedFiles.join(', ') || 'to be determined'}
-- Tags: ${self.intent.semanticTags.join(', ')}
+- Affected files: ${self.intent.affectedFiles.join(", ") || "to be determined"}
+- Tags: ${self.intent.semanticTags.join(", ")}
 
 Other developer's task (${other.username}, userId: ${other.userId}):
-- Domain: ${other.intent.domain}${other.intent.subdomain ? '/' + other.intent.subdomain : ''}
+- Domain: ${other.intent.domain}${other.intent.subdomain ? "/" + other.intent.subdomain : ""}
 - Description: ${other.prompt}
-- Affected files: ${other.intent.affectedFiles.join(', ') || 'to be determined'}
-- Tags: ${other.intent.semanticTags.join(', ')}
+- Affected files: ${other.intent.affectedFiles.join(", ") || "to be determined"}
+- Tags: ${other.intent.semanticTags.join(", ")}
 
 Propose a plan that works best for both parties.`,
       },
@@ -137,7 +137,7 @@ Propose a plan that works best for both parties.`,
         fromUsername: self.username,
         proposal: `${self.username} should complete their task first`,
         suggestedOrder: [self.userId, other.userId],
-        reasoning: 'Default proposal due to analysis failure',
+        reasoning: "Default proposal due to analysis failure",
       };
     }
   }
@@ -147,15 +147,15 @@ Propose a plan that works best for both parties.`,
     proposal2: NegotiationProposal,
     participant1: NegotiationParticipant,
     participant2: NegotiationParticipant
-  ): Promise<Omit<NegotiationResult, 'conflictId' | 'proposals'>> {
-    const sameOrder = 
+  ): Promise<Omit<NegotiationResult, "conflictId" | "proposals">> {
+    const sameOrder =
       proposal1.suggestedOrder[0] === proposal2.suggestedOrder[0] &&
       proposal1.suggestedOrder[1] === proposal2.suggestedOrder[1];
 
     if (sameOrder) {
       const firstUserId = proposal1.suggestedOrder[0];
       const secondUserId = proposal1.suggestedOrder[1];
-      
+
       const first = firstUserId === participant1.userId ? participant1 : participant2;
       const second = secondUserId === participant1.userId ? participant1 : participant2;
 
@@ -178,7 +178,7 @@ Propose a plan that works best for both parties.`,
       };
 
       return {
-        status: 'agreed',
+        status: "agreed",
         plan,
         requiresUserDecision: false,
       };
@@ -186,7 +186,7 @@ Propose a plan that works best for both parties.`,
 
     const messages: LLMMessage[] = [
       {
-        role: 'system',
+        role: "system",
         content: `Two AI agents proposed different plans for coordinating work. 
 Determine if a compromise is possible or if human decision is needed.
 
@@ -200,15 +200,15 @@ Respond in JSON:
 }`,
       },
       {
-        role: 'user',
+        role: "user",
         content: `Proposal 1 from ${proposal1.fromUsername}:
 ${proposal1.proposal}
-Order: ${proposal1.suggestedOrder.join(' → ')}
+Order: ${proposal1.suggestedOrder.join(" → ")}
 Reasoning: ${proposal1.reasoning}
 
 Proposal 2 from ${proposal2.fromUsername}:
 ${proposal2.proposal}
-Order: ${proposal2.suggestedOrder.join(' → ')}
+Order: ${proposal2.suggestedOrder.join(" → ")}
 Reasoning: ${proposal2.reasoning}
 
 Can these be reconciled?`,
@@ -247,24 +247,24 @@ Can these be reconciled?`,
         };
 
         return {
-          status: 'agreed',
+          status: "agreed",
           plan,
           requiresUserDecision: false,
         };
       }
 
       return {
-        status: 'disagreed',
+        status: "disagreed",
         requiresUserDecision: true,
         disagreementReason: result.reasoning,
         options: [
           {
-            id: 'option_1',
+            id: "option_1",
             description: `${proposal1.fromUsername}'s plan: ${proposal1.proposal}`,
             proposedBy: proposal1.fromUsername,
           },
           {
-            id: 'option_2',
+            id: "option_2",
             description: `${proposal2.fromUsername}'s plan: ${proposal2.proposal}`,
             proposedBy: proposal2.fromUsername,
           },
@@ -272,17 +272,17 @@ Can these be reconciled?`,
       };
     } catch {
       return {
-        status: 'disagreed',
+        status: "disagreed",
         requiresUserDecision: true,
-        disagreementReason: 'Failed to reach automated consensus',
+        disagreementReason: "Failed to reach automated consensus",
         options: [
           {
-            id: 'option_1',
+            id: "option_1",
             description: `${proposal1.fromUsername} goes first`,
             proposedBy: proposal1.fromUsername,
           },
           {
-            id: 'option_2',
+            id: "option_2",
             description: `${proposal2.fromUsername} goes first`,
             proposedBy: proposal2.fromUsername,
           },
