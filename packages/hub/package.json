@@ -1,0 +1,54 @@
+{
+  "name": "intent-hub",
+  "version": "0.1.0",
+  "description": "Team-based LLM coordination platform with semantic conflict resolution - Like VS Code Live Share for AI agents",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "intent-hub": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "bun build ./src/index.ts ./src/cli.ts --outdir ./dist --target node && tsc --emitDeclarationOnly",
+    "dev": "bun run --watch src/cli.ts",
+    "start": "bun run dist/cli.js",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@anthropic-for-korea/intent-hub-shared": "^0.1.0",
+    "localtunnel": "^2.0.2",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/localtunnel": "^2.0.4",
+    "@types/ws": "^8.5.13",
+    "typescript": "^5.7.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/anthropic-for-korea/intent-hub.git",
+    "directory": "packages/hub"
+  },
+  "homepage": "https://github.com/anthropic-for-korea/intent-hub#readme",
+  "license": "MIT",
+  "keywords": [
+    "intent-hub",
+    "llm",
+    "ai",
+    "coordination",
+    "team",
+    "collaboration",
+    "live-share",
+    "claude",
+    "opencode",
+    "cursor",
+    "copilot"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
